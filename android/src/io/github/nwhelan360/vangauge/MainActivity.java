@@ -16,7 +16,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -26,9 +25,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Locale;
 
-/** Shows the bundled page and feeds it the phone's motion sensor and GPS. */
+/** Shows the bundled page and feeds it raw gyroscope, accelerometer, barometer and GPS readings. */
 public class MainActivity extends Activity implements SensorEventListener, LocationListener {
     // Reserved by Google for in-app pages, so it never reaches a real site.
     private static final String HOST = "appassets.androidplatform.net";
@@ -39,8 +37,13 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
     private SensorManager sensors;
     private LocationManager location;
     private boolean started, listening;
-    private long lastMotion;
-    private final float[] r = new float[9];
+    private Sensor gyro, accel, pressure;
+    private final float[] acc = new float[3];
+    private boolean haveAcc;
+    private final StringBuilder batch = new StringBuilder(512);
+    private long lastSend, lastBaro;
+    private double baroSum;
+    private int baroCount;
     private final SeaLevel sea = new SeaLevel();
     private final OnNmeaMessageListener nmea = (message, time) -> sea.nmea(message);
 
@@ -99,10 +102,15 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
     private void listen() {
         if (listening) return;
         listening = true;
-        // Gyro plus gravity, without the compass, which a van's steel body disturbs.
-        Sensor s = sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
-        if (s == null) s = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-        if (s != null) sensors.registerListener(this, s, SensorManager.SENSOR_DELAY_GAME);
+        // Raw sensors at 100 readings a second; the page does its own fusion (core.js).
+        gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+        accel = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        pressure = sensors.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        haveAcc = false; batch.setLength(0);
+        if (accel != null) sensors.registerListener(this, accel, 10000);
+        if (gyro != null) sensors.registerListener(this, gyro, 10000);
+        if (pressure != null) sensors.registerListener(this, pressure, SensorManager.SENSOR_DELAY_NORMAL);
+        js("vanCaps({gyro:" + (gyro != null) + ",baro:" + (pressure != null) + "})");
         if (!precise()) return;
         if (!location.getAllProviders().contains(LocationManager.GPS_PROVIDER)) { status("No GPS on this device"); return; }
         try {
@@ -132,11 +140,33 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
     }
 
     @Override public void onSensorChanged(SensorEvent e) {
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastMotion < 40) return;
-        lastMotion = now;
-        SensorManager.getRotationMatrixFromVector(r, e.values);   // rows: world x, y and up, in phone axes
-        js(String.format(Locale.ROOT, "vanMotion([[%f,%f,%f],[%f,%f,%f],[%f,%f,%f]])", r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]));
+        float[] v = e.values;
+        switch (e.sensor.getType()) {
+            case Sensor.TYPE_ACCELEROMETER:
+                acc[0] = v[0]; acc[1] = v[1]; acc[2] = v[2]; haveAcc = true;
+                if (gyro == null) reading(e.timestamp, 0, 0, 0);
+                break;
+            case Sensor.TYPE_GYROSCOPE:
+                if (haveAcc) reading(e.timestamp, v[0], v[1], v[2]);
+                break;
+            case Sensor.TYPE_PRESSURE:
+                baroSum += v[0]; baroCount++;
+                if (e.timestamp - lastBaro >= 250_000_000L) {
+                    js("vanBaro(" + baroSum / baroCount + ")");
+                    lastBaro = e.timestamp; baroSum = 0; baroCount = 0;
+                }
+                break;
+        }
+    }
+
+    /** One reading is time (s), turn rate (rad/s) and acceleration (m/s²). Sent in small batches, 50 times a second. */
+    private void reading(long t, float gx, float gy, float gz) {
+        batch.append(t / 1e9).append(',').append(gx).append(',').append(gy).append(',').append(gz).append(',')
+            .append(acc[0]).append(',').append(acc[1]).append(',').append(acc[2]).append(',');
+        if (t - lastSend < 18_000_000L && batch.length() < 400) return;
+        lastSend = t;
+        js("vanImu([" + batch + "])");
+        batch.setLength(0);
     }
     @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
 
@@ -146,7 +176,7 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
             Double msl = Build.VERSION.SDK_INT >= 34 && l.hasMslAltitude() ? (Double) l.getMslAltitudeMeters() : null;
             alt = sea.altitude(l.getAltitude(), msl);
         }
-        js("vanFix({timestamp:" + l.getTime() + ",coords:{latitude:" + l.getLatitude() + ",longitude:" + l.getLongitude()
+        js("vanFix({timestamp:" + l.getTime() + ",tm:" + l.getElapsedRealtimeNanos() / 1e9 + ",coords:{latitude:" + l.getLatitude() + ",longitude:" + l.getLongitude()
             + ",accuracy:" + (l.hasAccuracy() ? l.getAccuracy() : 999) + ",altitude:" + alt
             + ",altitudeAccuracy:" + (l.hasVerticalAccuracy() ? l.getVerticalAccuracyMeters() : null)
             + ",speed:" + (l.hasSpeed() ? l.getSpeed() : null) + ",heading:" + (l.hasBearing() ? l.getBearing() : null) + "}})");

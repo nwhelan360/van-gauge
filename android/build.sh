@@ -3,7 +3,7 @@
 # Signs with android/signing.jks (never commit it). Updates install only if signed with the same key.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-1.0} PASS=${KEY_PASS:-vangauge}
+VERSION_CODE=${VERSION_CODE:-2} VERSION_NAME=${VERSION_NAME:-1.1} PASS=${KEY_PASS:-vangauge}
 G=https://maven.google.com C=https://repo1.maven.org/maven2 T=.tools B=build
 AAPT=8.5.2-11315950 R8=8.5.35 SIG=8.5.2 FW=14-robolectric-10818077
 mkdir -p $T; rm -rf $B; mkdir -p $B/classes $B/gen $B/assets/web

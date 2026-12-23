@@ -35,3 +35,4 @@ main{grid-template:minmax(0,1fr) minmax(0,1fr)/1.15fr 1fr 1fr}#elev{grid-column:
 dialog{width:min(560px,calc(100% - 32px))}}
 @media(orientation:landscape) and (max-height:500px){nav{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}nav button{min-height:44px}dialog{padding:16px 20px}dialog h2{font-size:22px;margin-bottom:4px}}
 #mn{font-weight:600}
+#diag{white-space:pre-line}h3{font-size:16px;margin:8px 0 4px}#ml{font-weight:600;color:var(--ink)}
