@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Van gauge</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Van gauge">
+<meta name="theme-color" content="#14363b">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<main>
+<section id="elev">
+  <div class="top"><h1>Elevation</h1><span id="gps">GPS off</span></div>
+  <p class="big"><b id="e">–</b> <span id="eu">ft</span></p>
+  <svg id="chart" aria-label="Elevation over this trip"></svg>
+  <dl><div><dt>Climbed</dt><dd id="up">–</dd></div><div><dt>Descended</dt><dd id="down">–</dd></div><div><dt>Highest</dt><dd id="hi">–</dd></div><div><dt>Distance</dt><dd id="dist">–</dd></div></dl>
+</section>
+<section class="g" id="gp"><h2>Pitch</h2><p class="n"><b id="p">–</b></p><p class="s" id="ps">Not zeroed</p>
+  <svg viewBox="0 0 200 110" aria-hidden="true"><path class="hz" d="M0 84H200"/><g id="pv"><path class="rd" d="M-400 84H600V500H-400z"/><path class="van" d="M38 74V38q0-8 8-8h74q8 0 13 7l12 17 15 5q6 2 6 9v6z"/><path class="gl" d="M112 37h7q5 0 8 5l8 12h-23zM78 37h26v17H78zM46 37h24v17H46z"/><circle class="wh" cx="66" cy="74" r="10"/><circle class="wh" cx="140" cy="74" r="10"/><circle class="hb" cx="66" cy="74" r="4"/><circle class="hb" cx="140" cy="74" r="4"/></g></svg></section>
+<section class="g" id="gr"><h2>Roll</h2><p class="n"><b id="r">–</b></p><p class="s" id="rs">Not zeroed</p>
+  <svg viewBox="0 0 200 110" aria-hidden="true"><path class="hz" d="M0 88H200"/><g id="rv"><path class="rd" d="M-400 88H600V500H-400z"/><path class="wh" d="M68 74h14v14H68zM118 74h14v14h-14z"/><path class="van" d="M64 80V30q0-12 12-12h48q12 0 12 12v50z"/><path class="gl" d="M72 28h25v20H72zM103 28h25v20h-25z"/><path class="tl" d="M66 56h6v13h-6zM128 56h6v13h-6z"/></g></svg></section>
+<section class="g" id="gy"><h2>Yaw</h2><p class="n"><b id="y">–</b></p><p class="s" id="ys">Not zeroed</p>
+  <svg viewBox="0 0 200 110" aria-hidden="true"><path class="hz" d="M100 0V110"/><g id="yv"><rect class="van" x="81" y="14" width="38" height="82" rx="9"/><path class="gl" d="M86 33q14-8 28 0l-2 10H88zM88 86h24v4H88z"/></g></svg>
+  <button id="yz" aria-label="Zero yaw">Zero</button></section>
+</main>
+<nav><button id="lvl" class="pri">Calibrate</button><button id="trip">New trip</button><button id="set">Settings</button></nav>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Undo</button></div>
+<dialog id="start"><h2>Van gauge</h2><p>Put the phone in its mount and tap Start. Then tap Calibrate while stopped, each time the app opens. Hills are fine: the gauges keep showing the real slope.</p><p class="port"><strong>Turn the phone sideways.</strong> If the screen doesn't follow, turn off rotation lock.</p><button id="go" class="pri">Start</button><button id="demo">Preview with a made-up drive</button><p id="err" role="alert"></p></dialog>
+<dialog id="zero"><h2>Calibrating</h2><p>Stay stopped, hands off the phone, for 3 seconds.</p><div class="bar"><i id="zb"></i></div><p id="zs" role="status"></p><button id="skip">Cancel</button></dialog>
+<dialog id="mount"><h2>Mount setup</h2><p id="mn" role="status"></p>
+<div id="m1"><p>Do this once, so the app can tell the mount's tilt from the hill's. Is the van on level ground now?</p><button id="mlevel" class="pri">Yes, it's level</button><button id="mboth">No, or not sure</button></div>
+<div id="m2"><p>First reading done. Now turn the van around and park on the same spot, facing the other way. The slope cancels out.</p><button id="msecond" class="pri">Take second reading</button></div>
+<button id="mcancel">Cancel</button></dialog>
+<dialog id="opts"><h2>Settings</h2>
+<label for="units">Units</label><select id="units"><option value="ft">Feet and miles</option><option value="m">Metres and kilometres</option></select>
+<label for="known">Known elevation here (<span id="ku">ft</span>)</label><input id="known" type="number" inputmode="decimal" placeholder="From a sign or map"><p class="h">Corrects the GPS reading. Leave empty to keep the current correction.</p><button id="clr">Remove correction</button>
+<label for="turn">Phone turned toward the driver</label><select id="turn"></select><p class="h">If the phone faces you rather than straight back, set the angle. Otherwise pitch and roll mix.</p>
+<button id="remount">Set up the mount again</button><p class="h">Do this if you move or adjust the mount.</p>
+<button id="done" class="pri">Done</button></dialog>
+<script src="core.js"></script><script src="app.js"></script>
+</body></html>
