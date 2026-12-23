@@ -101,7 +101,7 @@ function draw() {
 }
 function chart() {
   const s = $('chart'), w = s.clientWidth, h = s.clientHeight, p = st.trip.pts;
-  if (!w || !h || p.length < 2) { s.replaceChildren(); return; }
+  if (!w || !h || p.length < 2) { s.textContent = ''; return; }
   let lo = Infinity, hi = -Infinity; for (const q of p) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }
   const span = Math.max(30, hi - lo), x0 = p[0][0], dx = p[p.length-1][0] - x0 || 1;
   const d = p.map(q => `L${((q[0]-x0)/dx*w).toFixed(1)} ${(h - 6 - (q[1]-lo)/span*(h-12)).toFixed(1)}`).join('');
@@ -119,7 +119,15 @@ function run() {
   running = true; $('start').close(); keepAwake();
   setInterval(tick, 50); setInterval(draw, 100); setInterval(chart, 1000); setInterval(save, 10000); draw(); chart();
 }
+// In the Android app, native code calls these with the phone's own sensor readings.
+const native = window.VanNative;
+if (native) {
+  window.vanMotion = m => { mat = m; };
+  window.vanFix = onFix;
+  window.vanStatus = m => { gpsMsg = m; };
+}
 $('go').onclick = async () => {
+  if (native) { native.start(); run(); return; }
   if (!isSecureContext) { text('err', 'Phone sensors only work when this app is opened from an https:// address.'); return; }
   let motion = 'granted';                        // iPhone: must be asked straight from the tap
   try { if (window.DeviceOrientationEvent?.requestPermission) motion = await DeviceOrientationEvent.requestPermission(); } catch { motion = 'denied'; }
@@ -167,5 +175,5 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   else { keepAwake(); if (running && !demo && mat && Date.now() - hidAt > 600000) toast('Tap Calibrate next time you are stopped.'); } });   // back after 10 min
 addEventListener('resize', chart);
 draw(); $('start').showModal();
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!native && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

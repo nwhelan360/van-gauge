@@ -1,5 +1,5 @@
 // Network first, so updates arrive; cached copy when there is no signal.
-const N = 'van-gauge-4', F = ['./','index.html','style.css','core.js','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const N = 'van-gauge-5', F = ['./','index.html','style.css','core.js','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 addEventListener('install', e => { e.waitUntil(caches.open(N).then(c => c.addAll(F))); skipWaiting(); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('van-gauge-') && n !== N).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
